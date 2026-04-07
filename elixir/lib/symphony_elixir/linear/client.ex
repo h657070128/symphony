@@ -398,8 +398,18 @@ defmodule SymphonyElixir.Linear.Client do
     Req.post(Config.settings!().tracker.endpoint,
       headers: headers,
       json: payload,
-      connect_options: [timeout: 30_000]
+      connect_options: [timeout: 30_000] ++ ssl_transport_opts()
     )
+  end
+
+  defp ssl_transport_opts do
+    cacert_opts =
+      case System.get_env("SSL_CERT_FILE") do
+        nil -> [verify: :verify_none]
+        path -> [cacertfile: String.to_charlist(path)]
+      end
+
+    [transport_opts: cacert_opts ++ [versions: [:"tlsv1.2"]]]
   end
 
   defp decode_linear_response(%{"data" => %{"issues" => %{"nodes" => nodes}}}, assignee_filter) do
